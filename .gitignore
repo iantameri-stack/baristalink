@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.expo/
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfvars
+terraform/*.tfstate
+terraform/*.tfstate.backup
+
+# Environment & secrets
+.env
+backend/.env
+**/*.csv
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+backend/.venv/
+backend/venv/
+
+# Docker
+/tmp/
+
+# OS
+.DS_Store

@@ -1,0 +1,16 @@
+variable "project"              { type = string }
+variable "environment"          { type = string }
+variable "vpc_id"               { type = string }
+variable "private_subnet_ids"   { type = list(string) }
+variable "alb_sg_id"            { type = string }
+variable "target_group_arn"     { type = string }
+variable "ecr_repository_url"   { type = string }
+variable "image_tag"            { type = string }
+variable "db_secret_arn"        { type = string }
+variable "cognito_user_pool_id" { type = string }
+variable "cognito_client_id"    { type = string }
+variable "s3_bucket_name"       { type = string }
+variable "aws_region"           { type = string }
+variable "desired_count"        { type = number }
+variable "cpu"                  { type = number }
+variable "memory"               { type = number }

@@ -1,0 +1,8 @@
+aws_region        = "eu-north-1"
+environment       = "prod"
+certificate_arn   = "arn:aws:acm:eu-north-1:838873471064:certificate/YOUR_CERT_ID"
+image_tag         = "latest"
+db_instance_class = "db.t3.micro"
+ecs_desired_count = 2
+ecs_cpu           = 512
+ecs_memory        = 1024
