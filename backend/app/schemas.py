@@ -82,12 +82,52 @@ class ApplicationOut(BaseModel):
 
 # ── Barista Profile ───────────────────────────────────────────────────────────
 
+class WorkExperienceCreate(BaseModel):
+    company: str
+    role: str
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    description: Optional[str] = None
+
+
+class WorkExperienceOut(BaseModel):
+    id: UUID
+    company: str
+    role: str
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    description: Optional[str] = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class BaristaSetup(BaseModel):
+    """Full onboarding payload — sent once when barista completes setup."""
+    phone: Optional[str] = None
+    country: str
+    region: Optional[str] = None
+    work_authorized: bool = True
+    date_of_birth: Optional[date] = None
+    years_exp: int = 0
+    hourly_rate: Optional[float] = None
+    bio: Optional[str] = None
+    skills: Optional[list[str]] = None
+    photo_url: Optional[str] = None
+    cv_url: Optional[str] = None
+    work_experiences: Optional[list[WorkExperienceCreate]] = None
+
+
 class BaristaProfileUpdate(BaseModel):
     bio: Optional[str] = None
     skills: Optional[list[str]] = None
     years_exp: Optional[int] = None
     hourly_rate: Optional[float] = None
     is_available: Optional[bool] = None
+    country: Optional[str] = None
+    region: Optional[str] = None
+    photo_url: Optional[str] = None
+    cv_url: Optional[str] = None
 
 
 class BaristaProfileOut(BaseModel):
@@ -101,6 +141,11 @@ class BaristaProfileOut(BaseModel):
     rating_count: int
     is_available: bool
     hourly_rate: Optional[float] = None
+    country: Optional[str] = None
+    region: Optional[str] = None
+    work_authorized: bool = False
+    date_of_birth: Optional[date] = None
+    cv_url: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

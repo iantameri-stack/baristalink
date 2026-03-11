@@ -19,16 +19,19 @@ client.interceptors.request.use(async (config) => {
 });
 
 export const shopAPI = {
-  getAll: (params) => client.get('/shops', { params }),
-  get:    (id)     => client.get(`/shops/${id}`),
-  create: (data)   => client.post('/shops', data),
+  getAll: (params)   => client.get('/shops', { params }),
+  mine:   ()         => client.get('/shops/mine'),
+  get:    (id)       => client.get(`/shops/${id}`),
+  create: (data)     => client.post('/shops', data),
   update: (id, data) => client.patch(`/shops/${id}`, data),
+  delete: (id)       => client.delete(`/shops/${id}`),
 };
 
 export const shiftAPI = {
   getByShop: (shopId, params) => client.get(`/shifts/shop/${shopId}`, { params }),
   get:       (id)             => client.get(`/shifts/${id}`),
   create:    (shopId, data)   => client.post(`/shifts?shop_id=${shopId}`, data),
+  delete:    (id)             => client.delete(`/shifts/${id}`),
   cancel:    (id)             => client.patch(`/shifts/${id}/cancel`),
   complete:  (id)             => client.patch(`/shifts/${id}/complete`),
 };
@@ -41,9 +44,19 @@ export const applicationAPI = {
 };
 
 export const baristaAPI = {
-  getMe:    ()       => client.get('/baristas/me'),
-  updateMe: (data)   => client.patch('/baristas/me', data),
-  get:      (id)     => client.get(`/baristas/${id}`),
+  setup:        (data)   => client.post('/baristas/setup', data),
+  getMe:        ()       => client.get('/baristas/me'),
+  updateMe:     (data)   => client.patch('/baristas/me', data),
+  get:          (id)     => client.get(`/baristas/${id}`),
+  getUploadUrl: (data)   => client.post('/baristas/upload-url', data),
+};
+
+export const rosterAPI = {
+  apply:       (shopId, data) => client.post(`/roster/apply/${shopId}`, data),
+  my:          ()             => client.get('/roster/my'),
+  shopRoster:  (shopId)      => client.get(`/roster/shop/${shopId}`),
+  updateStatus:(id, status)  => client.patch(`/roster/${id}/status`, { status }),
+  check:       (shopId)      => client.get(`/roster/check/${shopId}`),
 };
 
 export const ratingAPI = {

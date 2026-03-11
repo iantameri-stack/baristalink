@@ -6,10 +6,67 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user, require_barista
 from ..database import get_db
-from ..models import BaristaProfile
-from ..schemas import BaristaProfileOut, BaristaProfileUpdate
+from ..models import BaristaProfile, User, WorkExperience
+from ..schemas import BaristaProfileOut, BaristaProfileUpdate, BaristaSetup
 
 router = APIRouter()
+
+
+@router.post("/setup", response_model=BaristaProfileOut)
+async def barista_setup(
+    body: BaristaSetup,
+    user: dict = Depends(require_barista),
+    db: AsyncSession = Depends(get_db),
+):
+    """Full onboarding — creates or updates barista profile with all fields."""
+    user_id = UUID(user["sub"])
+
+    # Update phone on user record if provided
+    if body.phone:
+        db_user = await db.get(User, user_id)
+        if db_user:
+            db_user.phone = body.phone
+
+    # Find or create barista profile
+    profile = (
+        await db.execute(
+            select(BaristaProfile).where(BaristaProfile.user_id == user_id)
+        )
+    ).scalar_one_or_none()
+
+    if not profile:
+        profile = BaristaProfile(user_id=user_id)
+        db.add(profile)
+
+    # Set all onboarding fields
+    profile.country = body.country
+    profile.region = body.region
+    profile.work_authorized = body.work_authorized
+    profile.date_of_birth = body.date_of_birth
+    profile.years_exp = body.years_exp
+    profile.hourly_rate = body.hourly_rate
+    profile.bio = body.bio
+    profile.skills = body.skills
+    profile.photo_url = body.photo_url
+    profile.cv_url = body.cv_url
+
+    await db.flush()  # Get profile.id
+
+    # Add work experiences
+    if body.work_experiences:
+        for exp in body.work_experiences:
+            db.add(WorkExperience(
+                barista_id=profile.id,
+                company=exp.company,
+                role=exp.role,
+                start_date=exp.start_date,
+                end_date=exp.end_date,
+                description=exp.description,
+            ))
+
+    await db.commit()
+    await db.refresh(profile)
+    return profile
 
 
 @router.get("/me", response_model=BaristaProfileOut)

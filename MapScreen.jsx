@@ -1,13 +1,16 @@
 // mobile/src/screens/barista/MapScreen.jsx
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Callout } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { shopAPI } from '../../services/api';
-import { colors, font, spacing, radius, shadow } from '../../utils/theme';
-import { Badge } from '../../components/common';
+import { shopAPI } from './src/services/api';
+import { useAuth } from './src/context/AuthContext';
+import { colors, font, spacing, radius, shadow } from './src/utils/theme';
+import { Badge } from './src/components/common';
 
 export default function MapScreen({ navigation }) {
+  const { profile, logout } = useAuth();
   const mapRef = useRef(null);
   const [shops, setShops]           = useState([]);
   const [selected, setSelected]     = useState(null);
@@ -15,23 +18,19 @@ export default function MapScreen({ navigation }) {
   const [loading, setLoading]       = useState(true);
 
   useEffect(() => {
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+    // Get GPS for showing user's blue dot, but load all shops regardless
+    Location.requestForegroundPermissionsAsync().then(({ status }) => {
       if (status === 'granted') {
-        const loc = await Location.getCurrentPositionAsync({});
-        setUserLocation(loc.coords);
-        loadShops(loc.coords.latitude, loc.coords.longitude);
-      } else {
-        loadShops(); // load without location filter
+        Location.getCurrentPositionAsync({}).then((loc) => setUserLocation(loc.coords));
       }
-    })();
+    });
+    loadShops();
   }, []);
 
-  const loadShops = async (lat, lng) => {
+  const loadShops = async () => {
     setLoading(true);
     try {
-      const params = lat ? { lat, lng, radius: 30 } : {};
-      const { data } = await shopAPI.getAll(params);
+      const { data } = await shopAPI.getAll({});
       setShops(data);
     } catch {
       Alert.alert('Error', 'Failed to load shops');
@@ -50,13 +49,12 @@ export default function MapScreen({ navigation }) {
     }, 500);
   };
 
-  const initialRegion = userLocation
-    ? { latitude: userLocation.latitude, longitude: userLocation.longitude, latitudeDelta: 0.1, longitudeDelta: 0.1 }
-    : { latitude: 45.5231, longitude: -122.6765, latitudeDelta: 0.15, longitudeDelta: 0.15 };
+  const initialRegion = { latitude: 60.1699, longitude: 24.9384, latitudeDelta: 0.05, longitudeDelta: 0.05 };
 
   return (
     <View style={styles.container}>
       <MapView ref={mapRef} style={styles.map} initialRegion={initialRegion} showsUserLocation showsMyLocationButton>
+
         {shops.map((shop) => (
           <Marker
             key={shop.id}
@@ -64,7 +62,7 @@ export default function MapScreen({ navigation }) {
             onPress={() => focusShop(shop)}
             pinColor={selected?.id === shop.id ? colors.brand[500] : colors.coffee.mid}
           >
-            <Callout onPress={() => navigation.navigate('ShiftDetail', { shopId: shop.id })}>
+            <Callout onPress={() => navigation.navigate('ShopDetail', { shop })}>
               <View style={styles.callout}>
                 <Text style={styles.calloutName}>{shop.name}</Text>
                 <Text style={styles.calloutCity}>{shop.city}</Text>
@@ -77,6 +75,14 @@ export default function MapScreen({ navigation }) {
           </Marker>
         ))}
       </MapView>
+
+      {/* Top bar with greeting + logout */}
+      <SafeAreaView style={styles.topBar} edges={['top']}>
+        <Text style={styles.topGreeting}>Hi, {profile?.firstName} ☕</Text>
+        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+          <Text style={styles.logoutText}>Log out</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
 
       {/* Bottom sheet: shop list */}
       <View style={styles.sheet}>
@@ -108,9 +114,9 @@ export default function MapScreen({ navigation }) {
                 }
                 <TouchableOpacity
                   style={styles.viewBtn}
-                  onPress={() => navigation.navigate('ShiftDetail', { shopId: shop.id })}
+                  onPress={() => navigation.navigate('ShopDetail', { shop })}
                 >
-                  <Text style={styles.viewBtnText}>View Shifts</Text>
+                  <Text style={styles.viewBtnText}>View Shop</Text>
                 </TouchableOpacity>
               </TouchableOpacity>
             )}
@@ -122,8 +128,12 @@ export default function MapScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  map:       { flex: 1 },
+  container:    { flex: 1 },
+  map:          { flex: 1 },
+  topBar:       { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.92)', borderBottomWidth: 1, borderBottomColor: colors.gray[200] },
+  topGreeting:  { fontSize: font.sizes.md, fontWeight: font.weights.semibold, color: colors.coffee.dark },
+  logoutBtn:    { paddingVertical: 5, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.gray[200] },
+  logoutText:   { fontSize: font.sizes.sm, color: colors.gray[600] },
   callout:   { width: 180, padding: spacing.sm },
   calloutName:   { fontWeight: font.weights.bold, fontSize: font.sizes.sm, color: colors.coffee.dark },
   calloutCity:   { fontSize: font.sizes.xs, color: colors.gray[600] },

@@ -58,12 +58,18 @@ class BaristaProfile(Base):
     rating_count: Mapped[int] = mapped_column(Integer, default=0)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
     hourly_rate: Mapped[Optional[float]] = mapped_column(Numeric(6, 2))
+    country: Mapped[Optional[str]] = mapped_column(String(3), default="FI")
+    region: Mapped[Optional[str]] = mapped_column(String(100))
+    work_authorized: Mapped[bool] = mapped_column(Boolean, default=False)
+    date_of_birth: Mapped[Optional[date]] = mapped_column(Date)
+    cv_url: Mapped[Optional[str]] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship(back_populates="barista_profile")
     applications: Mapped[list["Application"]] = relationship(back_populates="barista")
     ratings: Mapped[list["Rating"]] = relationship(back_populates="barista")
+    work_experiences: Mapped[list["WorkExperience"]] = relationship(back_populates="barista", cascade="all, delete-orphan")
 
 
 class CoffeeShop(Base):
@@ -112,7 +118,7 @@ class Shift(Base):
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
 
     shop: Mapped["CoffeeShop"] = relationship(back_populates="shifts")
-    applications: Mapped[list["Application"]] = relationship(back_populates="shift")
+    applications: Mapped[list["Application"]] = relationship(back_populates="shift", passive_deletes=True)
 
 
 class Application(Base):
@@ -150,6 +156,23 @@ class Rating(Base):
     barista: Mapped["BaristaProfile"] = relationship(back_populates="ratings")
 
 
+class WorkExperience(Base):
+    __tablename__ = "work_experiences"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    barista_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("barista_profiles.id", ondelete="CASCADE")
+    )
+    company: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(255), nullable=False)
+    start_date: Mapped[Optional[date]] = mapped_column(Date)
+    end_date: Mapped[Optional[date]] = mapped_column(Date)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
+
+    barista: Mapped["BaristaProfile"] = relationship(back_populates="work_experiences")
+
+
 class Notification(Base):
     __tablename__ = "notifications"
 
@@ -161,5 +184,5 @@ class Notification(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
-    metadata: Mapped[Optional[dict]] = mapped_column(JSONB)
+    extra: Mapped[Optional[dict]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())

@@ -1,0 +1,32 @@
+// All 27 EU member states with phone codes, flag emojis, and regions
+const EU_COUNTRIES = [
+  { code: 'AT', name: 'Austria',       phoneCode: '+43',  flag: '🇦🇹', regions: ['Vienna', 'Salzburg', 'Tyrol', 'Upper Austria', 'Lower Austria', 'Styria', 'Carinthia', 'Vorarlberg', 'Burgenland'] },
+  { code: 'BE', name: 'Belgium',       phoneCode: '+32',  flag: '🇧🇪', regions: ['Brussels', 'Flanders', 'Wallonia'] },
+  { code: 'BG', name: 'Bulgaria',      phoneCode: '+359', flag: '🇧🇬', regions: ['Sofia', 'Plovdiv', 'Varna', 'Burgas'] },
+  { code: 'HR', name: 'Croatia',       phoneCode: '+385', flag: '🇭🇷', regions: ['Zagreb', 'Split-Dalmatia', 'Istria', 'Primorje-Gorski Kotar'] },
+  { code: 'CY', name: 'Cyprus',        phoneCode: '+357', flag: '🇨🇾', regions: ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'] },
+  { code: 'CZ', name: 'Czech Republic', phoneCode: '+420', flag: '🇨🇿', regions: ['Prague', 'Central Bohemia', 'South Moravia', 'Moravia-Silesia'] },
+  { code: 'DK', name: 'Denmark',       phoneCode: '+45',  flag: '🇩🇰', regions: ['Copenhagen', 'Central Denmark', 'North Denmark', 'South Denmark', 'Zealand'] },
+  { code: 'EE', name: 'Estonia',       phoneCode: '+372', flag: '🇪🇪', regions: ['Tallinn', 'Tartu', 'Pärnu'] },
+  { code: 'FI', name: 'Finland',       phoneCode: '+358', flag: '🇫🇮', regions: ['Helsinki-Uusimaa', 'Tampere-Pirkanmaa', 'Turku-Southwest Finland', 'Oulu-North Ostrobothnia', 'Lapland'] },
+  { code: 'FR', name: 'France',        phoneCode: '+33',  flag: '🇫🇷', regions: ['Île-de-France (Paris)', 'Provence-Alpes-Côte d\'Azur', 'Auvergne-Rhône-Alpes', 'Nouvelle-Aquitaine', 'Occitanie', 'Brittany', 'Normandy'] },
+  { code: 'DE', name: 'Germany',       phoneCode: '+49',  flag: '🇩🇪', regions: ['Berlin', 'Bavaria', 'Hamburg', 'North Rhine-Westphalia', 'Baden-Württemberg', 'Hesse', 'Saxony', 'Lower Saxony'] },
+  { code: 'GR', name: 'Greece',        phoneCode: '+30',  flag: '🇬🇷', regions: ['Attica (Athens)', 'Central Macedonia', 'Crete', 'Thessaly', 'Western Greece'] },
+  { code: 'HU', name: 'Hungary',       phoneCode: '+36',  flag: '🇭🇺', regions: ['Budapest', 'Pest', 'Győr-Moson-Sopron', 'Baranya'] },
+  { code: 'IE', name: 'Ireland',       phoneCode: '+353', flag: '🇮🇪', regions: ['Dublin', 'Cork', 'Galway', 'Limerick'] },
+  { code: 'IT', name: 'Italy',         phoneCode: '+39',  flag: '🇮🇹', regions: ['Lombardy (Milan)', 'Lazio (Rome)', 'Campania (Naples)', 'Veneto (Venice)', 'Tuscany', 'Sicily', 'Emilia-Romagna'] },
+  { code: 'LV', name: 'Latvia',        phoneCode: '+371', flag: '🇱🇻', regions: ['Riga', 'Vidzeme', 'Latgale'] },
+  { code: 'LT', name: 'Lithuania',     phoneCode: '+370', flag: '🇱🇹', regions: ['Vilnius', 'Kaunas', 'Klaipėda'] },
+  { code: 'LU', name: 'Luxembourg',    phoneCode: '+352', flag: '🇱🇺', regions: ['Luxembourg City', 'Esch-sur-Alzette'] },
+  { code: 'MT', name: 'Malta',         phoneCode: '+356', flag: '🇲🇹', regions: ['Valletta', 'Gozo'] },
+  { code: 'NL', name: 'Netherlands',   phoneCode: '+31',  flag: '🇳🇱', regions: ['North Holland (Amsterdam)', 'South Holland (Rotterdam/The Hague)', 'Utrecht', 'North Brabant'] },
+  { code: 'PL', name: 'Poland',        phoneCode: '+48',  flag: '🇵🇱', regions: ['Masovia (Warsaw)', 'Lesser Poland (Kraków)', 'Silesia', 'Greater Poland (Poznań)', 'Lower Silesia (Wrocław)'] },
+  { code: 'PT', name: 'Portugal',      phoneCode: '+351', flag: '🇵🇹', regions: ['Lisbon', 'Porto', 'Algarve', 'Centro'] },
+  { code: 'RO', name: 'Romania',       phoneCode: '+40',  flag: '🇷🇴', regions: ['Bucharest', 'Cluj', 'Timișoara', 'Iași'] },
+  { code: 'SK', name: 'Slovakia',      phoneCode: '+421', flag: '🇸🇰', regions: ['Bratislava', 'Košice', 'Prešov'] },
+  { code: 'SI', name: 'Slovenia',      phoneCode: '+386', flag: '🇸🇮', regions: ['Ljubljana', 'Maribor', 'Coastal-Karst'] },
+  { code: 'ES', name: 'Spain',         phoneCode: '+34',  flag: '🇪🇸', regions: ['Madrid', 'Catalonia (Barcelona)', 'Andalusia', 'Valencia', 'Basque Country', 'Galicia', 'Canary Islands', 'Balearic Islands'] },
+  { code: 'SE', name: 'Sweden',        phoneCode: '+46',  flag: '🇸🇪', regions: ['Stockholm', 'Västra Götaland (Gothenburg)', 'Skåne (Malmö)', 'Uppsala'] },
+];
+
+export default EU_COUNTRIES;

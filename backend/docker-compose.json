@@ -3,7 +3,7 @@
     "api": {
       "build": ".",
       "ports": ["8000:8000"],
-      "env_file": [".env"],
+      "env_file": [{"path": ".env", "required": false}],
       "environment": {
         "ENVIRONMENT": "dev",
         "AWS_REGION": "eu-north-1"

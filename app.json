@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "bundleIdentifier": "com.anonymous.baristalink"
+  },
+  "plugins": [
+    "@react-native-community/datetimepicker"
+  ]
+}

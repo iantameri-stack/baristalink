@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { colors, font, spacing, radius } from '../../utils/theme';
 
@@ -27,23 +27,8 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>☕ BaristaLink</Text>
-      <Text style={styles.subtitle}>Create your account</Text>
-
-      {/* Role selector */}
-      <View style={styles.roleRow}>
-        {['barista', 'manager'].map((r) => (
-          <TouchableOpacity
-            key={r}
-            style={[styles.roleBtn, form.role === r && styles.roleBtnActive]}
-            onPress={() => set('role')(r)}
-          >
-            <Text style={[styles.roleBtnText, form.role === r && styles.roleBtnTextActive]}>
-              {r === 'barista' ? '👨‍🍳 Barista' : '🏪 Shop Manager'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Text style={styles.title}>Hello, Barista!</Text>
+      <Text style={styles.subtitle}>Create your account to start finding shifts</Text>
 
       <TextInput style={styles.input} placeholder="First name" placeholderTextColor={colors.gray[400]} value={form.firstName} onChangeText={set('firstName')} />
       <TextInput style={styles.input} placeholder="Last name"  placeholderTextColor={colors.gray[400]} value={form.lastName}  onChangeText={set('lastName')} />
@@ -66,11 +51,6 @@ const styles = StyleSheet.create({
   container:      { padding: spacing.xl, justifyContent: 'center', flexGrow: 1 },
   title:          { fontSize: font.sizes.xxl, fontWeight: font.weights.bold, color: colors.brand[300], fontFamily: 'Georgia', textAlign: 'center', marginBottom: spacing.xs },
   subtitle:       { fontSize: font.sizes.md, color: '#d4b896', textAlign: 'center', marginBottom: spacing.xl },
-  roleRow:        { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
-  roleBtn:        { flex: 1, padding: spacing.sm, borderRadius: radius.xl, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center' },
-  roleBtnActive:  { backgroundColor: colors.brand[500], borderColor: colors.brand[500] },
-  roleBtnText:    { color: '#d4b896', fontSize: font.sizes.sm, fontWeight: font.weights.medium },
-  roleBtnTextActive: { color: colors.white },
   input:          { backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: radius.xl, padding: spacing.md, color: colors.white, fontSize: font.sizes.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   btn:            { backgroundColor: colors.brand[500], borderRadius: radius.xl, padding: spacing.md, alignItems: 'center', marginTop: spacing.sm },
   btnText:        { color: colors.white, fontSize: font.sizes.lg, fontWeight: font.weights.bold },

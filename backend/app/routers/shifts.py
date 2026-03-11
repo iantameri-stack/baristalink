@@ -55,6 +55,22 @@ async def create_shift(
     return shift
 
 
+@router.delete("/{shift_id}", status_code=204)
+async def delete_shift(
+    shift_id: UUID,
+    user: dict = Depends(require_manager),
+    db: AsyncSession = Depends(get_db),
+):
+    shift = await db.get(Shift, shift_id)
+    if not shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    shop = await db.get(CoffeeShop, shift.shop_id)
+    if shop.owner_id != UUID(user["sub"]):
+        raise HTTPException(status_code=403, detail="Not your shop")
+    await db.delete(shift)
+    await db.commit()
+
+
 @router.patch("/{shift_id}/cancel", response_model=ShiftOut)
 async def cancel_shift(
     shift_id: UUID,

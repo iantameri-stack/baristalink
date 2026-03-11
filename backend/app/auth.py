@@ -1,13 +1,13 @@
 from functools import lru_cache
 
 import httpx
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
 from .config import get_settings
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 @lru_cache(maxsize=1)
@@ -37,9 +37,22 @@ def _verify(token: str) -> dict:
         raise HTTPException(status_code=401, detail=str(exc))
 
 
+def _is_dev_mode() -> bool:
+    s = get_settings()
+    return s.environment == "dev" and not s.cognito_user_pool_id
+
+
 async def get_current_user(
+    request: Request,
     creds: HTTPAuthorizationCredentials = Depends(security),
 ) -> dict:
+    if _is_dev_mode():
+        role = request.headers.get("x-dev-role", "barista")
+        if role not in ("barista", "manager"):
+            raise HTTPException(status_code=400, detail="x-dev-role must be 'barista' or 'manager'")
+        return {"sub": "dev-user", "custom:role": role, "email": f"dev-{role}@local"}
+    if not creds:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     return _verify(creds.credentials)
 
 
