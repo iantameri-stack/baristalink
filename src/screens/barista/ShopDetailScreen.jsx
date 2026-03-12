@@ -16,10 +16,7 @@ export default function ShopDetailScreen({ route, navigation }) {
 
   const load = useCallback(async () => {
     try {
-      const [rosterRes, shiftsRes] = await Promise.all([
-        rosterAPI.check(shop.id),
-        rosterAPI.check(shop.id).then((r) => r), // reuse below
-      ]);
+      const rosterRes = await rosterAPI.check(shop.id);
       setRosterStatus(rosterRes.data.status);
 
       if (rosterRes.data.status === 'approved') {

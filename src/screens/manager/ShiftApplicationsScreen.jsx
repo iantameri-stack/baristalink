@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert, Linking, RefreshControl,
+  Modal, TextInput, Pressable, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { applicationAPI } from '../../services/api';
+import { applicationAPI, ratingAPI } from '../../services/api';
 import { colors, font, spacing, radius, shadow } from '../../utils/theme';
 
 function openWhatsApp(phone, firstName) {
@@ -19,6 +20,11 @@ export default function ShiftApplicationsScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updating, setUpdating] = useState(null); // appId being updated
+  const [ratingTarget, setRatingTarget] = useState(null); // { app } being rated
+  const [ratingScore, setRatingScore]   = useState(0);
+  const [ratingComment, setRatingComment] = useState('');
+  const [submittingRating, setSubmittingRating] = useState(false);
+  const [ratedIds, setRatedIds] = useState(new Set()); // barista_ids already rated
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +49,26 @@ export default function ShiftApplicationsScreen({ route, navigation }) {
       Alert.alert('Error', err.response?.data?.detail || err.message);
     } finally {
       setUpdating(null);
+    }
+  }
+
+  function openRatingModal(app) {
+    setRatingTarget(app);
+    setRatingScore(0);
+    setRatingComment('');
+  }
+
+  async function submitRating() {
+    if (ratingScore === 0) return Alert.alert('Rating required', 'Please select a score from 1 to 5.');
+    setSubmittingRating(true);
+    try {
+      await ratingAPI.rate(shift.id, ratingTarget.barista_id, { score: ratingScore, comment: ratingComment.trim() || undefined });
+      setRatedIds((prev) => new Set([...prev, ratingTarget.barista_id]));
+      setRatingTarget(null);
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.detail || err.message);
+    } finally {
+      setSubmittingRating(false);
     }
   }
 
@@ -165,11 +191,79 @@ export default function ShiftApplicationsScreen({ route, navigation }) {
                     </TouchableOpacity>
                   </View>
                 )}
+
+                {shift.status === 'completed' && item.status === 'accepted' && (
+                  ratedIds.has(item.barista_id) ? (
+                    <View style={styles.ratedBadge}>
+                      <Text style={styles.ratedText}>★ Rated</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.decisionBtn, styles.rateBtn]}
+                      onPress={() => openRatingModal(item)}
+                    >
+                      <Text style={styles.decisionText}>Rate</Text>
+                    </TouchableOpacity>
+                  )
+                )}
               </View>
             </View>
           )}
         />
       )}
+
+      {/* Rating modal */}
+      <Modal
+        visible={!!ratingTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRatingTarget(null)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setRatingTarget(null)}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <Text style={styles.modalTitle}>
+                Rate {ratingTarget?.barista_first_name} {ratingTarget?.barista_last_name}
+              </Text>
+              <Text style={styles.modalSub}>{shift.title}</Text>
+
+              {/* Star selector */}
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <TouchableOpacity key={star} onPress={() => setRatingScore(star)} activeOpacity={0.7}>
+                    <Text style={[styles.star, ratingScore >= star && styles.starActive]}>★</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TextInput
+                style={styles.commentInput}
+                placeholder="Optional comment..."
+                placeholderTextColor={colors.gray[400]}
+                value={ratingComment}
+                onChangeText={setRatingComment}
+                multiline
+                numberOfLines={3}
+              />
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.modalCancel} onPress={() => setRatingTarget(null)}>
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalSubmit, ratingScore === 0 && styles.modalSubmitDisabled]}
+                  onPress={submitRating}
+                  disabled={submittingRating || ratingScore === 0}
+                >
+                  {submittingRating
+                    ? <ActivityIndicator size="small" color={colors.white} />
+                    : <Text style={styles.modalSubmitText}>Submit</Text>}
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </KeyboardAvoidingView>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -211,4 +305,23 @@ const styles = StyleSheet.create({
   emptyIcon:    { fontSize: 48, marginBottom: spacing.lg },
   emptyTitle:   { fontSize: font.sizes.xl, fontWeight: font.weights.bold, color: colors.coffee.dark, marginBottom: spacing.sm },
   emptyText:    { fontSize: font.sizes.md, color: colors.gray[400], textAlign: 'center', lineHeight: 22 },
+
+  rateBtn:           { backgroundColor: colors.brand[500] },
+  ratedBadge:        { paddingVertical: 6, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: '#dcfce7', borderWidth: 1, borderColor: '#86efac' },
+  ratedText:         { fontSize: font.sizes.xs, color: '#16a34a', fontWeight: font.weights.semibold },
+
+  modalBackdrop:     { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: spacing.lg },
+  modalCard:         { backgroundColor: colors.white, borderRadius: radius.xl, padding: spacing.lg, ...shadow.md },
+  modalTitle:        { fontSize: font.sizes.lg, fontWeight: font.weights.bold, color: colors.coffee.dark, marginBottom: 2 },
+  modalSub:          { fontSize: font.sizes.sm, color: colors.gray[400], marginBottom: spacing.lg },
+  starsRow:          { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
+  star:              { fontSize: 36, color: colors.gray[200] },
+  starActive:        { color: '#f59e0b' },
+  commentInput:      { backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gray[200], paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: font.sizes.sm, color: colors.coffee.dark, height: 80, textAlignVertical: 'top', marginBottom: spacing.lg },
+  modalActions:      { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  modalCancel:       { paddingVertical: 10, paddingHorizontal: 18, borderRadius: radius.full, borderWidth: 1, borderColor: colors.gray[200] },
+  modalCancelText:   { fontSize: font.sizes.sm, color: colors.gray[600], fontWeight: font.weights.medium },
+  modalSubmit:       { paddingVertical: 10, paddingHorizontal: 18, borderRadius: radius.full, backgroundColor: colors.brand[500], minWidth: 80, alignItems: 'center' },
+  modalSubmitDisabled: { backgroundColor: colors.gray[200] },
+  modalSubmitText:   { fontSize: font.sizes.sm, color: colors.white, fontWeight: font.weights.bold },
 });

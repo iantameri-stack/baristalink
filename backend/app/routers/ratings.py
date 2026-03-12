@@ -1,11 +1,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import require_manager
 from ..database import get_db
-from ..models import CoffeeShop, Rating, Shift
+from ..models import BaristaProfile, CoffeeShop, Rating, Shift
 from ..schemas import RatingCreate, RatingOut
 
 router = APIRouter()
@@ -42,5 +43,19 @@ async def rate_barista(
     except Exception:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Already rated this barista for this shift")
+
+    # Recalculate avg_rating and rating_count on the barista profile
+    agg = (
+        await db.execute(
+            select(func.avg(Rating.score), func.count(Rating.id))
+            .where(Rating.barista_id == barista_id)
+        )
+    ).one()
+    profile = await db.get(BaristaProfile, barista_id)
+    if profile:
+        profile.avg_rating = float(agg[0] or 0)
+        profile.rating_count = int(agg[1])
+        await db.commit()
+
     await db.refresh(rating)
     return rating

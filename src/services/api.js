@@ -8,6 +8,10 @@ const client = axios.create({ baseURL: AWS_CONFIG.api.baseURL });
 let _getToken = null;
 export function setTokenGetter(fn) { _getToken = fn; }
 
+// Called by AuthContext so a 401 from the server forces logout
+let _onUnauthorized = null;
+export function setOnUnauthorized(fn) { _onUnauthorized = fn; }
+
 client.interceptors.request.use(async (config) => {
   if (_getToken) {
     try {
@@ -17,6 +21,16 @@ client.interceptors.request.use(async (config) => {
   }
   return config;
 });
+
+client.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && _onUnauthorized) {
+      _onUnauthorized();
+    }
+    return Promise.reject(error);
+  }
+);
 
 export const shopAPI = {
   getAll: (params)   => client.get('/shops', { params }),

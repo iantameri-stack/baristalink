@@ -72,6 +72,46 @@ async def create_shop(
     return shop
 
 
+@router.get("/mine", response_model=list[ShopOut])
+async def my_shops(
+    user: dict = Depends(require_manager),
+    db: AsyncSession = Depends(get_db),
+):
+    open_shifts_sq = (
+        select(Shift.shop_id, func.count(Shift.id).label("open_shifts"))
+        .where(Shift.status == "open")
+        .group_by(Shift.shop_id)
+        .subquery()
+    )
+    stmt = (
+        select(CoffeeShop, func.coalesce(open_shifts_sq.c.open_shifts, 0).label("open_shifts"))
+        .outerjoin(open_shifts_sq, CoffeeShop.id == open_shifts_sq.c.shop_id)
+        .where(CoffeeShop.owner_id == UUID(user["sub"]))
+    )
+    rows = (await db.execute(stmt)).all()
+    result = []
+    for shop, open_shifts in rows:
+        out = ShopOut.model_validate(shop)
+        out.open_shifts = open_shifts
+        result.append(out)
+    return result
+
+
+@router.delete("/{shop_id}", status_code=204)
+async def delete_shop(
+    shop_id: UUID,
+    user: dict = Depends(require_manager),
+    db: AsyncSession = Depends(get_db),
+):
+    shop = await db.get(CoffeeShop, shop_id)
+    if not shop:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    if shop.owner_id != UUID(user["sub"]):
+        raise HTTPException(status_code=403, detail="Not your shop")
+    await db.delete(shop)
+    await db.commit()
+
+
 @router.patch("/{shop_id}", response_model=ShopOut)
 async def update_shop(
     shop_id: UUID,

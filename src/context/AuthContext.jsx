@@ -6,7 +6,7 @@ import {
 } from 'amazon-cognito-identity-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AWS_CONFIG } from '../config/aws';
-import { baristaAPI } from '../services/api';
+import { baristaAPI, setOnUnauthorized } from '../services/api';
 
 const { userPoolId, clientId } = AWS_CONFIG.cognito;
 const region = AWS_CONFIG.region;
@@ -31,6 +31,34 @@ function _decodeJwt(token) {
   }
 }
 
+function _isExpired(token) {
+  const { exp } = _decodeJwt(token);
+  // Refresh if expired or within 60 seconds of expiry
+  return !exp || (exp - 60) * 1000 < Date.now();
+}
+
+async function _refreshTokens(refreshToken) {
+  const res = await fetch(COGNITO_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-amz-json-1.1',
+      'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth',
+    },
+    body: JSON.stringify({
+      AuthFlow:       'REFRESH_TOKEN_AUTH',
+      ClientId:       clientId,
+      AuthParameters: { REFRESH_TOKEN: refreshToken },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Token refresh failed');
+  return {
+    idToken:     data.AuthenticationResult.IdToken,
+    accessToken: data.AuthenticationResult.AccessToken,
+    refreshToken,  // Cognito does not rotate the refresh token
+  };
+}
+
 function _profileFromClaims(claims) {
   return {
     sub:       claims.sub        ?? '',
@@ -50,14 +78,24 @@ export function AuthProvider({ children }) {
   // Restore session on app launch
   useEffect(() => {
     AsyncStorage.getItem(TOKENS_KEY)
-      .then((raw) => {
+      .then(async (raw) => {
         if (!raw) return;
-        const { idToken: stored } = JSON.parse(raw);
-        const claims = _decodeJwt(stored);
-        // Check expiry
-        if (claims.exp && claims.exp * 1000 < Date.now()) return;
-        setIdToken(stored);
-        const p = _profileFromClaims(claims);
+        let tokens = JSON.parse(raw);
+
+        // If the id token is expired, try to refresh silently
+        if (_isExpired(tokens.idToken)) {
+          if (!tokens.refreshToken) return;
+          try {
+            tokens = await _refreshTokens(tokens.refreshToken);
+            await AsyncStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
+          } catch {
+            await AsyncStorage.removeItem(TOKENS_KEY);
+            return;
+          }
+        }
+
+        setIdToken(tokens.idToken);
+        const p = _profileFromClaims(_decodeJwt(tokens.idToken));
         setProfile(p);
         if (p.role === 'barista') {
           baristaAPI.getMe()
@@ -141,13 +179,35 @@ export function AuthProvider({ children }) {
     setBaristaProfile(null);
   }
 
-  // ── Get current JWT (for API calls) ──────────────────────────────────────
+  // ── Get current JWT, refreshing automatically if near expiry ─────────────
   async function getToken() {
-    if (idToken) return idToken;
+    const current = idToken;
+    if (current && !_isExpired(current)) return current;
+
     const raw = await AsyncStorage.getItem(TOKENS_KEY);
     if (!raw) throw new Error('Not logged in');
-    return JSON.parse(raw).idToken;
+    const tokens = JSON.parse(raw);
+
+    if (!tokens.refreshToken) {
+      await logout();
+      throw new Error('Session expired');
+    }
+
+    try {
+      const refreshed = await _refreshTokens(tokens.refreshToken);
+      await AsyncStorage.setItem(TOKENS_KEY, JSON.stringify(refreshed));
+      setIdToken(refreshed.idToken);
+      return refreshed.idToken;
+    } catch {
+      await logout();
+      throw new Error('Session expired');
+    }
   }
+
+  // Register logout handler so the axios interceptor can force logout on 401
+  useEffect(() => {
+    setOnUnauthorized(logout);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ profile, baristaProfile, setBaristaProfile, loading, register, confirmEmail, login, logout, getToken }}>

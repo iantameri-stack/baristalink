@@ -1,10 +1,14 @@
 from uuid import UUID
 
+import boto3
+from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user, require_barista
+from ..config import get_settings
 from ..database import get_db
 from ..models import BaristaProfile, User, WorkExperience
 from ..schemas import BaristaProfileOut, BaristaProfileUpdate, BaristaSetup
@@ -102,6 +106,45 @@ async def update_my_profile(
     await db.commit()
     await db.refresh(profile)
     return profile
+
+
+class UploadUrlRequest(BaseModel):
+    file_type: str  # "photo" | "cv"
+    content_type: str  # e.g. "image/jpeg" | "application/pdf"
+
+
+class UploadUrlOut(BaseModel):
+    upload_url: str
+    key: str
+
+
+@router.post("/upload-url", response_model=UploadUrlOut)
+async def get_upload_url(
+    body: UploadUrlRequest,
+    user: dict = Depends(require_barista),
+    _db: AsyncSession = Depends(get_db),
+):
+    s = get_settings()
+    if not s.s3_bucket:
+        raise HTTPException(status_code=503, detail="Storage not configured")
+    if body.file_type not in ("photo", "cv"):
+        raise HTTPException(status_code=400, detail="file_type must be photo or cv")
+
+    user_id = user["sub"]
+    ext = "pdf" if body.file_type == "cv" else body.content_type.split("/")[-1]
+    key = f"baristas/{user_id}/{body.file_type}.{ext}"
+
+    try:
+        s3 = boto3.client("s3", region_name=s.aws_region)
+        upload_url = s3.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": s.s3_bucket, "Key": key, "ContentType": body.content_type},
+            ExpiresIn=300,
+        )
+    except ClientError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+    return UploadUrlOut(upload_url=upload_url, key=key)
 
 
 @router.get("/{barista_id}", response_model=BaristaProfileOut)

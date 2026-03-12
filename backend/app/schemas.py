@@ -80,6 +80,24 @@ class ApplicationOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ApplicationEnriched(BaseModel):
+    """Application with joined barista info — returned to managers."""
+    id: UUID
+    shift_id: UUID
+    barista_id: UUID
+    status: str
+    message: Optional[str] = None
+    applied_at: datetime
+    barista_first_name: Optional[str] = None
+    barista_last_name: Optional[str] = None
+    barista_years_exp: int = 0
+    barista_avg_rating: float = 0.0
+    barista_skills: Optional[list[str]] = None
+    barista_phone: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
 # ── Barista Profile ───────────────────────────────────────────────────────────
 
 class WorkExperienceCreate(BaseModel):
@@ -146,6 +164,49 @@ class BaristaProfileOut(BaseModel):
     work_authorized: bool = False
     date_of_birth: Optional[date] = None
     cv_url: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+# ── Roster Applications ───────────────────────────────────────────────────────
+
+class RosterApplicationCreate(BaseModel):
+    message: Optional[str] = None
+
+
+class RosterStatusUpdate(BaseModel):
+    status: str  # approved | rejected
+
+
+class RosterCheckOut(BaseModel):
+    status: Optional[str] = None  # None means not applied
+
+
+class RosterApplicationOut(BaseModel):
+    id: UUID
+    shop_id: UUID
+    barista_id: UUID
+    status: str
+    message: Optional[str] = None
+    applied_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class RosterApplicationEnriched(BaseModel):
+    """Roster application with joined barista info — returned to managers."""
+    id: UUID
+    shop_id: UUID
+    barista_id: UUID
+    status: str
+    message: Optional[str] = None
+    applied_at: datetime
+    barista_first_name: Optional[str] = None
+    barista_last_name: Optional[str] = None
+    barista_years_exp: int = 0
+    barista_avg_rating: float = 0.0
+    barista_skills: Optional[list[str]] = None
+    barista_phone: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

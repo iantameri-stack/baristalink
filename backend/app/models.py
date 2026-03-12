@@ -173,6 +173,26 @@ class WorkExperience(Base):
     barista: Mapped["BaristaProfile"] = relationship(back_populates="work_experiences")
 
 
+class RosterApplication(Base):
+    __tablename__ = "roster_applications"
+    __table_args__ = (UniqueConstraint("shop_id", "barista_id"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    shop_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("coffee_shops.id", ondelete="CASCADE")
+    )
+    barista_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("barista_profiles.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | approved | rejected
+    message: Mapped[Optional[str]] = mapped_column(Text)
+    applied_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
+
+    shop: Mapped["CoffeeShop"] = relationship()
+    barista: Mapped["BaristaProfile"] = relationship()
+
+
 class Notification(Base):
     __tablename__ = "notifications"
 
