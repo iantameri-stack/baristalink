@@ -1,8 +1,31 @@
 {
-  "ios": {
-    "bundleIdentifier": "com.anonymous.baristalink"
-  },
-  "plugins": [
-    "@react-native-community/datetimepicker"
-  ]
+  "expo": {
+    "name": "BaristaLink",
+    "slug": "baristalink",
+    "version": "1.0.0",
+    "scheme": "baristalink",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.anonymous.baristalink",
+      "supportsTablet": false
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BaristaLink needs your location to show nearby coffee shops."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BaristaLink needs access to your photos to upload a profile picture."
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.anonymous.baristalink"
+    }
+  }
 }
